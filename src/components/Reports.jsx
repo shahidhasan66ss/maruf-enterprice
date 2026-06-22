@@ -45,27 +45,35 @@ export default function Reports({ companies, dbConnected }) {
       return;
     }
 
-    const headers = ["Date", "Company", "Product Name", "SKU", "Quantity Sold", "Total Sales (BDT)"];
-    const rows = reportData.map(r => [
-      r.sale_date,
-      r.company_name || 'N/A',
-      `"${r.product_name}"`, // escape quotes
-      r.product_sku,
-      r.total_quantity_sold,
-      r.total_sales_amount
-    ]);
+    const reportHeaderRows = [
+      ['DEALERSHIP OS - SALES HISTORY REPORT'],
+      ['Date Generated:', new Date().toLocaleString().replace(/,/g, '')],
+      ['Date Range:', `${filters.startDate || 'All Time'} to ${filters.endDate || 'All Time'}`],
+      ['Total Records:', reportData.length],
+      [], // Empty row for spacing
+    ];
 
-    const csvContent = "data:text/csv;charset=utf-8," 
-      + headers.join(",") + "\n" 
-      + rows.map(e => e.join(",")).join("\n");
+    const tableHeaders = ["Date", "Company", "Product Name", "SKU", "Quantity Sold", "Total Sales (BDT)"];
+    const data = [...reportHeaderRows, tableHeaders];
 
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Sales_Report_${filter.startDate}_to_${filter.endDate}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    reportData.forEach(r => {
+      data.push([
+        r.sale_date,
+        r.company_name || 'N/A',
+        r.product_name,
+        r.product_sku,
+        r.total_quantity_sold,
+        r.total_sales_amount
+      ]);
+    });
+
+    import('xlsx').then(XLSX => {
+      const ws = XLSX.utils.aoa_to_sheet(data);
+      ws['!cols'] = [{ wch: 15 }, { wch: 25 }, { wch: 35 }, { wch: 20 }, { wch: 15 }, { wch: 20 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Sales History");
+      XLSX.writeFile(wb, `sales_history_report.xlsx`);
+    }).catch(err => alert("Error exporting to Excel: " + err.message));
   };
 
   const handlePrint = () => {

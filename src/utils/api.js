@@ -1,13 +1,30 @@
 // API utility client for communicating with the PHP backend
 
-const DEFAULT_API_URL = 'http://localhost:8000/backend';
+const DEFAULT_API_URL = 'http://localhost:8000';
+
+const normalizeApiUrl = (url) => {
+  if (!url) return '';
+  const trimmed = url.trim();
+  if (/^https?:\/\//.test(trimmed)) {
+    let cleaned = trimmed.replace(/\/+$|\/?$/g, '');
+    if (cleaned.endsWith('/backend')) {
+      cleaned = cleaned.slice(0, -'/backend'.length);
+    }
+    return cleaned;
+  }
+  return trimmed.replace(/\/+$|\/?$/g, '');
+};
 
 export const getApiBaseUrl = () => {
-  return localStorage.getItem('maruf_api_url') || DEFAULT_API_URL;
+  const defaultUrl = import.meta.env && import.meta.env.PROD ? '/backend' : DEFAULT_API_URL;
+  const storedUrl = localStorage.getItem('maruf_api_url');
+  const baseUrl = storedUrl || defaultUrl;
+  return normalizeApiUrl(baseUrl) || defaultUrl;
 };
 
 export const setApiBaseUrl = (url) => {
-  localStorage.setItem('maruf_api_url', url);
+  const normalized = normalizeApiUrl(url);
+  localStorage.setItem('maruf_api_url', normalized);
 };
 
 // Generic fetch wrapper with error handling
@@ -18,6 +35,11 @@ const fetchJson = async (endpoint, options = {}) => {
   const defaultHeaders = {
     'Content-Type': 'application/json',
   };
+
+  const token = localStorage.getItem('maruf_auth_token');
+  if (token) {
+    defaultHeaders['Authorization'] = `Bearer ${token}`;
+  }
 
   try {
     const response = await fetch(url, {
@@ -46,12 +68,59 @@ export const api = {
       const res = await fetchJson('/api/stats.php');
       return { connected: true, data: res.data };
     } catch (err) {
+      if (err.message && err.message.includes('Unauthorized')) {
+         // It's connected but unauthorized, which means the DB is working and API is alive
+         return { connected: true, data: null };
+      }
       return { connected: false, error: err.message };
     }
   },
 
   setupDatabase: async () => {
     return fetchJson('/setup.php');
+  },
+
+  // Auth
+  login: async (username, password) => {
+    return fetchJson('/api/auth.php', {
+      method: 'POST',
+      body: JSON.stringify({ username, password }),
+    });
+  },
+
+  logout: async () => {
+    try {
+        await fetchJson('/api/auth.php', { method: 'DELETE' });
+    } catch(e) {
+        console.warn("Logout request failed:", e);
+    }
+    localStorage.removeItem('maruf_auth_token');
+    localStorage.removeItem('maruf_auth_user');
+  },
+
+  // Users Management
+  getUsers: async () => {
+    return fetchJson('/api/users.php');
+  },
+
+  createUser: async (userData) => {
+    return fetchJson('/api/users.php', {
+      method: 'POST',
+      body: JSON.stringify(userData),
+    });
+  },
+
+  updateUser: async (userData) => {
+    return fetchJson('/api/users.php', {
+      method: 'PUT',
+      body: JSON.stringify(userData),
+    });
+  },
+
+  deleteUser: async (id) => {
+    return fetchJson(`/api/users.php?id=${id}`, {
+      method: 'DELETE',
+    });
   },
 
   // Stats / Dashboard
@@ -137,9 +206,16 @@ export const api = {
     const formData = new FormData();
     formData.append('image', file);
 
+    const headers = {};
+    const token = localStorage.getItem('maruf_auth_token');
+    if (token) {
+      headers['Authorization'] = `Bearer ${token}`;
+    }
+
     try {
       const response = await fetch(url, {
         method: 'POST',
+        headers: headers,
         body: formData,
       });
       const result = await response.json();

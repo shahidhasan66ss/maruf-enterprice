@@ -111,7 +111,7 @@ export default function DbStatus({ dbConnected, onTestConnection, onSetupDatabas
                 value={apiUrl}
                 onChange={(e) => setApiUrl(e.target.value)}
                 style={{ flex: 1 }}
-                placeholder="http://localhost:8000/backend"
+                placeholder="http://localhost:8000"
               />
               <button className="btn btn-secondary" onClick={handleSaveUrl}>
                 <Save size={18} />
@@ -193,9 +193,9 @@ export default function DbStatus({ dbConnected, onTestConnection, onSetupDatabas
               <li>
                 <strong>Start PHP Local Server:</strong>
                 <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
-                  Open your terminal inside the project root folder (<code>maruf-enterprise</code>) and run the built-in PHP server:
+                  Open your terminal inside the project root folder (<code>maruf-enterprise</code>) and run the built-in PHP server using the backend folder as the document root:
                 </p>
-                <div className="code-box">php -S localhost:8000</div>
+                <div className="code-box">php -S localhost:8000 -t backend</div>
               </li>
               <li>
                 <strong>Click "Initialize Database":</strong>

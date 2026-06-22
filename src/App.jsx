@@ -3,18 +3,27 @@ import { Menu } from 'lucide-react';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
-import StockRegister from './components/StockRegister';
 import Companies from './components/Companies';
 import DailySales from './components/DailySales';
-import DailyStockTracking from './components/DailyStockTracking';
+import Stock from './components/Stock';
 import Reports from './components/Reports';
 import DbStatus from './components/DbStatus';
+import CompanyProductsView from './components/CompanyProductsView';
+import CompaniesView from './components/CompaniesView';
+import Login from './components/Login';
+import Settings from './components/Settings';
 import { api } from './utils/api';
 
 export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(() => {
+    return !!localStorage.getItem('maruf_auth_token');
+  });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [dbConnected, setDbConnected] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [selectedCompanyId, setSelectedCompanyId] = useState(null);
+  const [globalSearchTerm, setGlobalSearchTerm] = useState('');
 
   // Global State
   const [companies, setCompanies] = useState([]);
@@ -91,8 +100,19 @@ export default function App() {
   };
 
   useEffect(() => {
-    refreshData();
-  }, []);
+    if (isAuthenticated) {
+      refreshData();
+    }
+  }, [isAuthenticated]);
+
+  const handleCreateCompany = async (companyData) => {
+    if (dbConnected) {
+      await api.createCompany(companyData);
+      await refreshData();
+    } else {
+      alert("Offline Mode: Please connect to the database.");
+    }
+  };
 
   const handleCreateProduct = async (productData) => {
     if (dbConnected) {
@@ -171,14 +191,43 @@ export default function App() {
             activities={activities} 
             lowStockProducts={lowStockProducts}
             setActiveTab={setActiveTab}
+            companies={companies}
+            products={products}
+            transactions={transactions}
+            onAddSale={handleCreateTransaction}
+            onCreateProduct={handleCreateProduct}
+            onUpdateProduct={handleUpdateProduct}
+            setSelectedCompanyId={setSelectedCompanyId}
+            setGlobalSearchTerm={setGlobalSearchTerm}
+          />
+        );
+      case 'company-products':
+        return (
+          <CompanyProductsView 
+            companyId={selectedCompanyId}
+            companies={companies}
+            products={products}
+            transactions={transactions}
+            onAddSale={handleCreateTransaction}
+            onCreateProduct={handleCreateProduct}
+            onUpdateProduct={handleUpdateProduct}
+            onDeleteProduct={handleDeleteProduct}
+            setActiveTab={setActiveTab}
+            setSelectedCompanyId={setSelectedCompanyId}
+            globalSearchTerm={globalSearchTerm}
+            setGlobalSearchTerm={setGlobalSearchTerm}
           />
         );
       case 'companies':
         return (
-          <Companies 
+          <CompaniesView 
             companies={companies} 
-            refreshData={refreshData} 
-            dbConnected={dbConnected} 
+            products={products}
+            onCreateCompany={handleCreateCompany}
+            onUploadImage={api.uploadImage}
+            refreshData={refreshData}
+            setActiveTab={setActiveTab}
+            setSelectedCompanyId={setSelectedCompanyId}
           />
         );
       case 'inventory':
@@ -195,18 +244,17 @@ export default function App() {
         return (
           <DailySales 
             products={products}
+            transactions={transactions}
             onAddSale={handleCreateTransaction}
             dbConnected={dbConnected}
           />
         );
-      case 'daily-stock':
+      case 'stock':
         return (
-          <DailyStockTracking dbConnected={dbConnected} />
-        );
-      case 'stock-register':
-        return (
-          <StockRegister 
+          <Stock 
+            dbConnected={dbConnected}
             products={products}
+            companies={companies}
             transactions={transactions}
             onAddTransaction={handleCreateTransaction}
           />
@@ -214,6 +262,15 @@ export default function App() {
       case 'reports':
         return (
           <Reports companies={companies} dbConnected={dbConnected} />
+        );
+      case 'settings':
+        return (
+          <Settings 
+            onLogout={() => {
+              api.logout();
+              setIsAuthenticated(false);
+            }} 
+          />
         );
       case 'db-status':
         return (
@@ -227,6 +284,10 @@ export default function App() {
         return <div>View not found.</div>;
     }
   };
+
+  if (!isAuthenticated) {
+    return <Login onLoginSuccess={() => setIsAuthenticated(true)} />;
+  }
 
   return (
     <div className="app-container">
@@ -249,9 +310,10 @@ export default function App() {
         dbConnected={dbConnected} 
         isOpen={menuOpen}
         setIsOpen={setMenuOpen}
+        onCollapsedChange={setSidebarCollapsed}
       />
 
-      <main className="main-content">
+      <main className={`main-content${sidebarCollapsed ? ' sidebar-collapsed' : ''}`}>
         {!dbConnected && !loading && (
           <div 
             onClick={() => setActiveTab('db-status')}

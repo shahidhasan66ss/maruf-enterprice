@@ -1,0 +1,24 @@
+[2026-06-21 05:24:11] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:24:36] Input length: 2488960
+[2026-06-21 05:24:36] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:24:52] Input length: 2488960
+[2026-06-21 05:24:52] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:25:07] Input length: 2488960
+[2026-06-21 05:25:07] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:25:39] Input length: 2488960
+[2026-06-21 05:25:39] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:26:01] Input length: 2488961
+[2026-06-21 05:26:01] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:27:26] Input length: 2488957 | Image length: 2488930
+[2026-06-21 05:27:26] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:27:58] Input length: 2488957 | Image length: 2488930
+[2026-06-21 05:27:58] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:28:31] Image prefix: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+IAAAgICAYAAABOwgtVAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAX
+[2026-06-21 05:28:31] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:28:39] Image prefix: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+IAAAgICAYAAABOwgtVAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAX
+[2026-06-21 05:28:39] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:29:37] Image prefix: data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAA+IAAAgICAYAAABOwgtVAAAACXBIWXMAAAsTAAALEwEAmpwYAAAAAX
+[2026-06-21 05:29:37] Add Company Error: SQLSTATE[08S01]: Communication link failure: 1153 Got a packet bigger than 'max_allowed_packet' bytes
+[2026-06-21 05:31:55] Image prefix: uploads/product_1782012715_d728b556.png
+[2026-06-21 05:32:42] Image prefix: uploads/product_1782012762_998b0abf.png
+[2026-06-22 06:21:06] Image prefix: null

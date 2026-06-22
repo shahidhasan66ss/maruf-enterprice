@@ -128,11 +128,12 @@ switch ($method) {
             $company_id = isset($input['company_id']) ? (int)$input['company_id'] : (int)$currentProduct['company_id'];
             $unit_price = isset($input['unit_price']) ? (float)$input['unit_price'] : (float)$currentProduct['unit_price'];
             $min_stock = isset($input['min_stock']) ? (int)$input['min_stock'] : (int)$currentProduct['min_stock'];
+            $stock_level = isset($input['stock_level']) ? (int)$input['stock_level'] : (int)$currentProduct['stock_level'];
             $image = isset($input['image']) ? trim($input['image']) : $currentProduct['image'];
 
             // Valuations check
-            if ($unit_price < 0 || $min_stock < 0) {
-                sendResponse(400, [], 'Price and safety stock cannot be negative.');
+            if ($unit_price < 0 || $min_stock < 0 || $stock_level < 0) {
+                sendResponse(400, [], 'Price, stock level, and safety stock cannot be negative.');
             }
 
             // SKU conflict check
@@ -146,10 +147,10 @@ switch ($method) {
 
             $stmt = $pdo->prepare("
                 UPDATE products
-                SET name = ?, sku = ?, company_id = ?, unit_price = ?, min_stock = ?, image = ?
+                SET name = ?, sku = ?, company_id = ?, unit_price = ?, min_stock = ?, stock_level = ?, image = ?
                 WHERE id = ?
             ");
-            $stmt->execute([$name, $sku, $company_id, $unit_price, $min_stock, $image, $id]);
+            $stmt->execute([$name, $sku, $company_id, $unit_price, $min_stock, $stock_level, $image, $id]);
 
             // Log activity
             $logStmt = $pdo->prepare("INSERT INTO activities (user_name, action) VALUES (?, ?)");

@@ -58,7 +58,7 @@ switch ($method) {
             }
 
             $currentStock = (int)$product['stock_level'];
-            $unitPrice = (float)$product['unit_price'];
+            $unitPrice = isset($input['unit_price']) ? (float)$input['unit_price'] : (float)$product['unit_price'];
             $newStock = $currentStock;
             $totalAmount = 0.00;
 

@@ -20,12 +20,16 @@ switch ($method) {
         break;
 
     case 'POST':
-        $input = json_decode(file_get_contents('php://input'), true);
+        $rawInput = file_get_contents('php://input');
+        $input = json_decode($rawInput, true);
+        $imagePrefix = isset($input['image']) ? substr($input['image'], 0, 100) : 'null';
+        file_put_contents(__DIR__ . '/error_log.txt', date('[Y-m-d H:i:s] ') . 'Image prefix: ' . $imagePrefix . "\n", FILE_APPEND);
         if (!$input || empty(trim($input['name']))) {
             sendResponse(400, [], 'Company name is required.');
         }
 
         $name = trim($input['name']);
+        $image = isset($input['image']) ? $input['image'] : null;
 
         try {
             $stmt = $pdo->prepare("SELECT COUNT(*) FROM companies WHERE name = ?");
@@ -34,15 +38,16 @@ switch ($method) {
                 sendResponse(400, [], "Company '$name' already exists.");
             }
 
-            $stmt = $pdo->prepare("INSERT INTO companies (name) VALUES (?)");
-            $stmt->execute([$name]);
+            $stmt = $pdo->prepare("INSERT INTO companies (name, image) VALUES (?, ?)");
+            $stmt->execute([$name, $image]);
             $companyId = $pdo->lastInsertId();
 
             $logStmt = $pdo->prepare("INSERT INTO activities (user_name, action) VALUES (?, ?)");
             $logStmt->execute(['System', "Added new dealership company: $name"]);
 
-            sendResponse(201, ['id' => $companyId, 'name' => $name], 'Company added successfully.');
+            sendResponse(201, ['id' => $companyId, 'name' => $name, 'image' => $image], 'Company added successfully.');
         } catch (PDOException $e) {
+            file_put_contents(__DIR__ . '/error_log.txt', date('[Y-m-d H:i:s] ') . 'Add Company Error: ' . $e->getMessage() . "\n", FILE_APPEND);
             sendResponse(500, ['error' => $e->getMessage()], 'Error adding company.');
         }
         break;
@@ -55,6 +60,7 @@ switch ($method) {
 
         $id = (int)$input['id'];
         $name = trim($input['name']);
+        $image = isset($input['image']) ? $input['image'] : null;
 
         try {
             $checkStmt = $pdo->prepare("SELECT name FROM companies WHERE id = ?");
@@ -73,14 +79,15 @@ switch ($method) {
                 }
             }
 
-            $stmt = $pdo->prepare("UPDATE companies SET name = ? WHERE id = ?");
-            $stmt->execute([$name, $id]);
+            $stmt = $pdo->prepare("UPDATE companies SET name = ?, image = ? WHERE id = ?");
+            $stmt->execute([$name, $image, $id]);
 
             $logStmt = $pdo->prepare("INSERT INTO activities (user_name, action) VALUES (?, ?)");
             $logStmt->execute(['System', "Updated company name: $name"]);
 
             sendResponse(200, [], 'Company updated successfully.');
         } catch (PDOException $e) {
+            file_put_contents(__DIR__ . '/error_log.txt', date('[Y-m-d H:i:s] ') . 'Update Company Error: ' . $e->getMessage() . "\n", FILE_APPEND);
             sendResponse(500, ['error' => $e->getMessage()], 'Error updating company.');
         }
         break;

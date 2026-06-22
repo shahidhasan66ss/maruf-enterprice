@@ -1,73 +1,90 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   LayoutDashboard, 
   Building2,
   Package, 
   ShoppingCart,
-  History,
   FileBarChart,
   Database, 
   Server,
   X,
-  CalendarDays
+  ChevronsLeft,
+  ChevronsRight,
+  Settings
 } from 'lucide-react';
 
-export default function Sidebar({ activeTab, setActiveTab, dbConnected, isOpen, setIsOpen }) {
+export default function Sidebar({ activeTab, setActiveTab, dbConnected, isOpen, setIsOpen, onCollapsedChange }) {
+  const [collapsed, setCollapsed] = useState(false);
+
   const navItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'companies', label: 'Companies', icon: Building2 },
-    { id: 'inventory', label: 'Products Master', icon: Package },
-    { id: 'daily-stock', label: 'Daily Stock', icon: CalendarDays },
-    { id: 'daily-sales', label: 'Daily Sales', icon: ShoppingCart },
-    { id: 'stock-register', label: 'Stock History', icon: History },
-    { id: 'reports', label: 'Sales Reports', icon: FileBarChart },
-    { id: 'db-status', label: 'Database Setup', icon: Database },
+    { id: 'dashboard',        label: 'Dashboard',      icon: LayoutDashboard },
+    { id: 'companies',        label: 'Companies',       icon: Building2 },
+    { id: 'company-products', label: 'Products',       icon: Package },
+    { id: 'stock',            label: 'Stock',           icon: Database },
+    { id: 'daily-sales',      label: 'Daily Sales',     icon: ShoppingCart },
+    { id: 'settings',         label: 'Settings',        icon: Settings },
   ];
 
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    if (onCollapsedChange) onCollapsedChange(next);
+  };
+
   return (
-    <aside className={`sidebar ${isOpen ? 'open' : ''}`}>
+    <aside className={`sidebar ${isOpen ? 'open' : ''} ${collapsed ? 'collapsed' : ''}`}>
+
+      {/* ── Brand ── */}
       <div className="sidebar-brand">
         <div className="sidebar-logo">W</div>
         <span className="sidebar-title">Dealership OS</span>
+
+        {/* Mobile close */}
         {isOpen && (
-          <button 
-            className="delete-member-btn" 
-            style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center' }}
+          <button
+            className="sidebar-collapse-btn"
+            style={{ marginLeft: 'auto', width: 'auto', padding: '0.4rem' }}
             onClick={() => setIsOpen(false)}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         )}
       </div>
 
+      {/* ── Nav Items ── */}
       <nav className="sidebar-nav">
-        {navItems.map((item) => {
-          const Icon = item.icon;
-          return (
-            <button
-              key={item.id}
-              onClick={() => {
-                setActiveTab(item.id);
-                setIsOpen(false);
-              }}
-              className={`nav-link ${activeTab === item.id ? 'active' : ''}`}
-            >
-              <Icon size={20} />
-              <span>{item.label}</span>
-            </button>
-          );
-        })}
+        {navItems.map(({ id, label, icon: Icon }) => (
+          <button
+            key={id}
+            onClick={() => { setActiveTab(id); setIsOpen(false); }}
+            className={`nav-link ${activeTab === id ? 'active' : ''}`}
+          >
+            <Icon size={19} style={{ flexShrink: 0 }} />
+            <span className="nav-label">{label}</span>
+            {/* Tooltip shown only in icon-only mode */}
+            <span className="nav-tooltip">{label}</span>
+          </button>
+        ))}
       </nav>
 
+      {/* ── Footer ── */}
       <div className="sidebar-footer">
-        <div className="connection-badge">
-          <Server size={14} style={{ color: dbConnected ? '#10B981' : '#F43F5E' }} />
-          <span>Localhost API:</span>
-          <span className={`dot ${dbConnected ? 'online' : ''}`} />
-          <span style={{ fontWeight: 700, color: dbConnected ? '#10B981' : '#F43F5E' }}>
-            {dbConnected ? 'ONLINE' : 'OFFLINE'}
-          </span>
-        </div>
+
+        {/* Collapse toggle — always at the very bottom */}
+        {!isOpen && (
+          <button
+            className="sidebar-collapse-btn"
+            onClick={toggleCollapsed}
+            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {collapsed
+              ? <ChevronsRight size={18} style={{ flexShrink: 0 }} />
+              : <ChevronsLeft  size={18} style={{ flexShrink: 0 }} />}
+            <span className="collapse-btn-label">
+              {collapsed ? 'Expand' : 'Collapse'}
+            </span>
+          </button>
+        )}
       </div>
     </aside>
   );

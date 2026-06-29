@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import { 
   Package, 
   AlertTriangle, 
-  DollarSign, 
+  Banknote, 
   Activity,
   ArrowRightLeft,
   Layers,
@@ -14,8 +14,44 @@ export default function Dashboard({ stats, activities, lowStockProducts, setActi
   const totalProducts = stats?.total_products || 0;
   const lowStockCount = stats?.low_stock_count || 0;
   const totalStockValue = stats?.total_stock_value || 0;
-  const salesToday = stats?.sales_today || 0;
   
+  // Calculate real accurate sales
+  const { realSalesToday, realAllTimeSales } = useMemo(() => {
+    let today = 0;
+    let allTime = 0;
+    // Get local date string YYYY-MM-DD
+    const todayDateStr = new Date().toLocaleString('sv').split(' ')[0];
+
+    const priceMap = {};
+    if (products) {
+      products.forEach(p => { priceMap[p.id] = parseFloat(p.unit_price) || 0; });
+    }
+
+    if (transactions && transactions.length > 0) {
+      transactions.forEach(t => {
+        if (t.type === 'SALE') {
+          const dateMatch = t.notes && t.notes.match(/for (\d{4}-\d{2}-\d{2})/);
+          let txDateStr = '';
+          if (dateMatch) {
+            txDateStr = dateMatch[1];
+          } else if (t.timestamp) {
+            txDateStr = t.timestamp.split('T')[0].split(' ')[0];
+          }
+          
+          const qty = parseInt(t.quantity, 10) || 0;
+          const price = priceMap[t.product_id] || 0;
+          const value = qty * price;
+
+          allTime += value;
+          if (txDateStr === todayDateStr) {
+            today += value;
+          }
+        }
+      });
+    }
+    return { realSalesToday: today, realAllTimeSales: allTime };
+  }, [transactions, products]);
+
   // Calculate percentage of products that are healthy (not low stock)
   const healthyCount = totalProducts - lowStockCount;
   const stockHealthRate = totalProducts > 0 ? Math.round((healthyCount / totalProducts) * 100) : 100;
@@ -39,12 +75,12 @@ export default function Dashboard({ stats, activities, lowStockProducts, setActi
 
     if (transactions && transactions.length > 0) {
       transactions.forEach(tx => {
-        if (tx.type === 'OUT') {
+        if (tx.type === 'OUT' || tx.type === 'SALE') {
           const txDate = new Date(tx.timestamp);
           txDate.setHours(0,0,0,0);
           const target = data.find(item => item.date.getTime() === txDate.getTime());
           if (target) {
-            target.value += tx.quantity;
+            target.value += parseInt(tx.quantity, 10) || 0;
           }
         }
       });
@@ -87,14 +123,26 @@ export default function Dashboard({ stats, activities, lowStockProducts, setActi
       {/* Top Row: Quick Stats */}
       <div className="dashboard-grid" style={{ marginBottom: '2rem' }}>
         <div className="card stat-card" onClick={() => setActiveTab('daily-sales')} style={{ cursor: 'pointer' }}>
-          <div>
-            <span className="stat-label">Daily Sales (Today)</span>
-            <div className="stat-value" style={{ color: '#10B981' }}>
-              ৳{salesToday.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          <div className="stat-header">
+            <div className="stat-icon success">
+              <Banknote size={20} />
             </div>
+            <span className="stat-label">Today's Total Sales</span>
           </div>
-          <div className="stat-icon success">
-            <DollarSign size={24} />
+          <div className="stat-value" style={{ color: '#10B981', marginTop: 0 }}>
+            ৳{realSalesToday.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          </div>
+        </div>
+
+        <div className="card stat-card" onClick={() => setActiveTab('daily-sales')} style={{ cursor: 'pointer' }}>
+          <div className="stat-header">
+            <div className="stat-icon primary">
+              <Activity size={20} />
+            </div>
+            <span className="stat-label">All-Time Sales</span>
+          </div>
+          <div className="stat-value" style={{ color: '#3B82F6', marginTop: 0 }}>
+            ৳{realAllTimeSales.toLocaleString(undefined, { minimumFractionDigits: 2 })}
           </div>
         </div>
 
@@ -103,40 +151,26 @@ export default function Dashboard({ stats, activities, lowStockProducts, setActi
           if (setGlobalSearchTerm) setGlobalSearchTerm('');
           setActiveTab('company-products');
         }} style={{ cursor: 'pointer' }}>
-          <div>
-            <span className="stat-label">Total Stock Value</span>
-            <div className="stat-value">
-              ৳{totalStockValue.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+          <div className="stat-header">
+            <div className="stat-icon purple">
+              <Package size={20} />
             </div>
+            <span className="stat-label">Current Total Stocks</span>
           </div>
-          <div className="stat-icon purple">
-            <Package size={24} />
-          </div>
-        </div>
-
-        <div className="card stat-card" onClick={() => {
-          if (setSelectedCompanyId) setSelectedCompanyId('all');
-          if (setGlobalSearchTerm) setGlobalSearchTerm('');
-          setActiveTab('company-products');
-        }} style={{ cursor: 'pointer' }}>
-          <div>
-            <span className="stat-label">Total Products</span>
-            <div className="stat-value">{totalProducts}</div>
-          </div>
-          <div className="stat-icon primary">
-            <Layers size={24} />
+          <div className="stat-value" style={{ color: '#8B5CF6', marginTop: 0 }}>
+            {products ? products.reduce((sum, p) => sum + (parseInt(p.stock_level, 10) || 0), 0).toLocaleString() : 0} Items
           </div>
         </div>
 
-        <div className="card stat-card">
-          <div>
+        <div className="card stat-card" onClick={() => setActiveTab('stock')} style={{ cursor: 'pointer' }}>
+          <div className="stat-header">
+            <div className="stat-icon warning" style={{ backgroundColor: lowStockCount > 0 ? 'rgba(244, 63, 94, 0.15)' : 'rgba(245, 158, 11, 0.15)', color: lowStockCount > 0 ? '#F43F5E' : '#F59E0B' }}>
+              <AlertTriangle size={20} />
+            </div>
             <span className="stat-label">Stock Alerts</span>
-            <div className="stat-value" style={{ color: lowStockCount > 0 ? '#F43F5E' : '#fff' }}>
-              {lowStockCount}
-            </div>
           </div>
-          <div className="stat-icon warning" style={{ backgroundColor: lowStockCount > 0 ? 'rgba(244, 63, 94, 0.15)' : 'rgba(245, 158, 11, 0.15)', color: lowStockCount > 0 ? '#F43F5E' : '#F59E0B' }}>
-            <AlertTriangle size={24} />
+          <div className="stat-value" style={{ color: lowStockCount > 0 ? '#F43F5E' : '#fff', marginTop: 0 }}>
+            {lowStockCount}
           </div>
         </div>
       </div>

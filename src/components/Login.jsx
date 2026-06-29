@@ -17,8 +17,8 @@ export default function Login({ onLoginSuccess }) {
     try {
       const response = await api.login(username, password);
       if (response.data && response.data.token) {
-        localStorage.setItem('maruf_auth_token', response.data.token);
-        localStorage.setItem('maruf_auth_user', JSON.stringify(response.data.user));
+        localStorage.setItem('adiba_auth_token', response.data.token);
+        localStorage.setItem('adiba_auth_user', JSON.stringify(response.data.user));
         onLoginSuccess();
       }
     } catch (err) {
@@ -164,7 +164,7 @@ export default function Login({ onLoginSuccess }) {
         </form>
 
         <div style={{ marginTop: '2rem', fontSize: '0.85rem', color: '#64748b' }}>
-          Maruf Enterprise Wholesale System &copy; {new Date().getFullYear()}
+          Adiba Enterprise &copy; {new Date().getFullYear()}
         </div>
       </div>
     </div>

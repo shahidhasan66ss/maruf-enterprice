@@ -19,11 +19,11 @@ switch ($method) {
             
             if ($companyId) {
                 $sql .= " WHERE p.company_id = ?";
-                $sql .= " ORDER BY p.name ASC";
+                $sql .= " ORDER BY p.id DESC";
                 $stmt = $pdo->prepare($sql);
                 $stmt->execute([$companyId]);
             } else {
-                $sql .= " ORDER BY p.name ASC";
+                $sql .= " ORDER BY p.id DESC";
                 $stmt = $pdo->query($sql);
             }
             

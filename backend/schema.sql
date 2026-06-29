@@ -1,10 +1,11 @@
--- SQL Database Schema for Maruf Enterprise Wholesale Dealership Management System
+-- SQL Database Schema for Adiba Enterprise Wholesale Dealership Management System
 
 -- Note: In shared hosting environments (like Hostinger), you create the database via the control panel.
 -- Therefore, CREATE DATABASE and USE statements are commented out.
--- CREATE DATABASE IF NOT EXISTS `maruf_enterprise` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
--- USE `maruf_enterprise`;
+-- CREATE DATABASE IF NOT EXISTS `adiba_enterprise` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+-- USE `adiba_enterprise`;
 
+DROP TABLE IF EXISTS `expenses`;
 DROP TABLE IF EXISTS `daily_stock`;
 DROP TABLE IF EXISTS `activities`;
 DROP TABLE IF EXISTS `transactions`;
@@ -84,6 +85,17 @@ CREATE TABLE IF NOT EXISTS `daily_stock` (
         REFERENCES `products` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+-- 6. Daily Expenses Table
+CREATE TABLE IF NOT EXISTS `expenses` (
+    `id` INT AUTO_INCREMENT PRIMARY KEY,
+    `date` DATE NOT NULL,
+    `category` VARCHAR(100) NOT NULL,
+    `amount` DECIMAL(10,2) NOT NULL DEFAULT 0.00,
+    `notes` TEXT DEFAULT NULL,
+    `recorded_by` VARCHAR(100) DEFAULT 'System',
+    `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Seed initial users
 -- password is 'password'
 INSERT INTO `users` (`username`, `password_hash`) VALUES
@@ -111,10 +123,10 @@ ON DUPLICATE KEY UPDATE `id`=`id`;
 -- Seed initial transactions
 INSERT INTO `transactions` (`product_id`, `type`, `quantity`, `unit_price`, `total_amount`, `recorded_by`, `notes`) VALUES
 (1, 'RESTOCK', 550, 25.00, 0.00, 'System', 'Initial restock'),
-(1, 'SALE', 50, 25.00, 1250.00, 'Maruf Rahman', 'Daily shop sales'),
+(1, 'SALE', 50, 25.00, 1250.00, 'Adiba Rahman', 'Daily shop sales'),
 (2, 'RESTOCK', 300, 45.00, 0.00, 'System', 'Initial restock'),
 (3, 'RESTOCK', 200, 60.00, 0.00, 'System', 'Initial restock'),
-(3, 'SALE', 50, 60.00, 3000.00, 'Maruf Rahman', 'Wholesale order'),
+(3, 'SALE', 50, 60.00, 3000.00, 'Adiba Rahman', 'Wholesale order'),
 (4, 'RESTOCK', 250, 70.00, 0.00, 'System', 'Initial restock'),
 (4, 'SALE', 50, 70.00, 3500.00, 'Sophia Chen', 'Supermarket supply'),
 (5, 'RESTOCK', 500, 35.00, 0.00, 'System', 'Initial restock'),

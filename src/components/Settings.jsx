@@ -19,7 +19,7 @@ export default function Settings({ onLogout }) {
   
   const [showLogoutModal, setShowLogoutModal] = useState(false);
 
-  const currentUserData = localStorage.getItem('maruf_auth_user');
+  const currentUserData = localStorage.getItem('adiba_auth_user');
   const currentUser = currentUserData ? JSON.parse(currentUserData) : null;
   const isAdmin = currentUser && (currentUser.username.toLowerCase() === 'admin' || Number(currentUser.id) === 1);
 

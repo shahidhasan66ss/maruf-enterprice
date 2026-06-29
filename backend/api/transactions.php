@@ -106,6 +106,43 @@ switch ($method) {
         }
         break;
 
+    case 'PUT':
+        // Update transaction prices
+        $input = json_decode(file_get_contents('php://input'), true);
+        if (!$input || empty($input['product_id']) || empty($input['date']) || !isset($input['unit_price'])) {
+            sendResponse(400, [], 'Missing required fields: product_id, date, unit_price.');
+        }
+
+        $productId = (int)$input['product_id'];
+        $date = trim($input['date']);
+        $unitPrice = (float)$input['unit_price'];
+
+        try {
+            $pdo->beginTransaction();
+
+            // Find all SALE transactions for this product on this date
+            // The date could be in the timestamp OR in the notes (e.g. 'for 2026-06-25')
+            $stmt = $pdo->prepare("
+                UPDATE transactions 
+                SET unit_price = ?, total_amount = quantity * ? 
+                WHERE product_id = ? 
+                AND type = 'SALE' 
+                AND (DATE(timestamp) = ? OR notes LIKE ?)
+            ");
+            $likeDate = "%for $date%";
+            $stmt->execute([$unitPrice, $unitPrice, $productId, $date, $likeDate]);
+            $updatedRows = $stmt->rowCount();
+
+            $pdo->commit();
+            sendResponse(200, ['updated_rows' => $updatedRows], 'Transaction prices updated successfully.');
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            sendResponse(500, ['error' => $e->getMessage()], 'Error updating transactions.');
+        }
+        break;
+
     default:
         sendResponse(405, [], 'Method not allowed.');
         break;

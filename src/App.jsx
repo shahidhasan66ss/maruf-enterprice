@@ -11,12 +11,13 @@ import DbStatus from './components/DbStatus';
 import CompanyProductsView from './components/CompanyProductsView';
 import CompaniesView from './components/CompaniesView';
 import Login from './components/Login';
+import Expenses from './components/Expenses';
 import Settings from './components/Settings';
 import { api } from './utils/api';
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(() => {
-    return !!localStorage.getItem('maruf_auth_token');
+    return !!localStorage.getItem('adiba_auth_token');
   });
   const [activeTab, setActiveTab] = useState('dashboard');
   const [dbConnected, setDbConnected] = useState(false);
@@ -60,9 +61,15 @@ export default function App() {
         loadMockData();
       }
     } catch (err) {
-      console.warn("Failed to reach PHP backend. Loading mock data.");
-      setDbConnected(false);
-      loadMockData();
+      if (err.message && (err.message.includes('401') || err.message.includes('Unauthorized'))) {
+        console.warn("Unauthorized access. Logging out...");
+        api.logout();
+        setIsAuthenticated(false);
+      } else {
+        console.warn("Failed to reach PHP backend. Loading mock data.", err);
+        setDbConnected(false);
+        loadMockData();
+      }
     } finally {
       setLoading(false);
     }
@@ -262,6 +269,10 @@ export default function App() {
       case 'reports':
         return (
           <Reports companies={companies} dbConnected={dbConnected} />
+        );
+      case 'expenses':
+        return (
+          <Expenses dbConnected={dbConnected} />
         );
       case 'settings':
         return (

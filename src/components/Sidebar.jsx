@@ -22,6 +22,7 @@ export default function Sidebar({ activeTab, setActiveTab, dbConnected, isOpen, 
     { id: 'company-products', label: 'Products',       icon: Package },
     { id: 'stock',            label: 'Stock',           icon: Database },
     { id: 'daily-sales',      label: 'Daily Sales',     icon: ShoppingCart },
+    { id: 'expenses',         label: 'Daily Expense',   icon: FileBarChart },
     { id: 'settings',         label: 'Settings',        icon: Settings },
   ];
 

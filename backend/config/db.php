@@ -3,7 +3,7 @@
 define('DB_HOST', 'localhost');
 define('DB_USER', 'root');
 define('DB_PASS', ''); // Default empty password for local XAMPP/Laragon
-define('DB_NAME', 'maruf_enterprise');
+define('DB_NAME', 'adiba_enterprise');
 
 /**
  * Establishes a PDO connection to the MySQL server.

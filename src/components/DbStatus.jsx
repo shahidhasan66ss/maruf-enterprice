@@ -193,7 +193,7 @@ export default function DbStatus({ dbConnected, onTestConnection, onSetupDatabas
               <li>
                 <strong>Start PHP Local Server:</strong>
                 <p style={{ fontSize: '0.85rem', marginTop: '0.25rem' }}>
-                  Open your terminal inside the project root folder (<code>maruf-enterprise</code>) and run the built-in PHP server using the backend folder as the document root:
+                  Open your terminal inside the project root folder (<code>adiba-enterprise</code>) and run the built-in PHP server using the backend folder as the document root:
                 </p>
                 <div className="code-box">php -S localhost:8000 -t backend</div>
               </li>

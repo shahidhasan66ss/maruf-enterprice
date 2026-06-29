@@ -17,14 +17,14 @@ const normalizeApiUrl = (url) => {
 
 export const getApiBaseUrl = () => {
   const defaultUrl = import.meta.env && import.meta.env.PROD ? '/backend' : DEFAULT_API_URL;
-  const storedUrl = localStorage.getItem('maruf_api_url');
+  const storedUrl = localStorage.getItem('adiba_api_url');
   const baseUrl = storedUrl || defaultUrl;
   return normalizeApiUrl(baseUrl) || defaultUrl;
 };
 
 export const setApiBaseUrl = (url) => {
   const normalized = normalizeApiUrl(url);
-  localStorage.setItem('maruf_api_url', normalized);
+  localStorage.setItem('adiba_api_url', normalized);
 };
 
 // Generic fetch wrapper with error handling
@@ -36,7 +36,7 @@ const fetchJson = async (endpoint, options = {}) => {
     'Content-Type': 'application/json',
   };
 
-  const token = localStorage.getItem('maruf_auth_token');
+  const token = localStorage.getItem('adiba_auth_token');
   if (token) {
     defaultHeaders['Authorization'] = `Bearer ${token}`;
   }
@@ -68,7 +68,7 @@ export const api = {
       const res = await fetchJson('/api/stats.php');
       return { connected: true, data: res.data };
     } catch (err) {
-      if (err.message && err.message.includes('Unauthorized')) {
+      if (err.message && (err.message.includes('Unauthorized') || err.message.includes('401'))) {
          // It's connected but unauthorized, which means the DB is working and API is alive
          return { connected: true, data: null };
       }
@@ -77,7 +77,8 @@ export const api = {
   },
 
   setupDatabase: async () => {
-    return fetchJson('/setup.php');
+    // The key must match SETUP_SECRET_KEY in backend/setup.php
+    return fetchJson('/setup.php?key=adiba_setup_2025_xK9p!qZ#wL');
   },
 
   // Auth
@@ -94,8 +95,8 @@ export const api = {
     } catch(e) {
         console.warn("Logout request failed:", e);
     }
-    localStorage.removeItem('maruf_auth_token');
-    localStorage.removeItem('maruf_auth_user');
+    localStorage.removeItem('adiba_auth_token');
+    localStorage.removeItem('adiba_auth_user');
   },
 
   // Users Management
@@ -165,6 +166,13 @@ export const api = {
     });
   },
 
+  updateTransactionPrice: async (data) => {
+    return fetchJson('/api/transactions.php', {
+      method: 'PUT',
+      body: JSON.stringify(data),
+    });
+  },
+
   // Companies CRUD
   getCompanies: async () => {
     return fetchJson('/api/companies.php');
@@ -207,7 +215,7 @@ export const api = {
     formData.append('image', file);
 
     const headers = {};
-    const token = localStorage.getItem('maruf_auth_token');
+    const token = localStorage.getItem('adiba_auth_token');
     if (token) {
       headers['Authorization'] = `Bearer ${token}`;
     }
@@ -240,6 +248,26 @@ export const api = {
     return fetchJson('/api/daily_stock.php', {
       method: 'POST',
       body: JSON.stringify(stockData),
+    });
+  },
+
+  // Expenses
+  getExpenses: async (date = null) => {
+    let query = '';
+    if (date) query = `?date=${date}`;
+    return fetchJson(`/api/expenses.php${query}`);
+  },
+
+  createExpense: async (expenseData) => {
+    return fetchJson('/api/expenses.php', {
+      method: 'POST',
+      body: JSON.stringify(expenseData),
+    });
+  },
+
+  deleteExpense: async (id) => {
+    return fetchJson(`/api/expenses.php?id=${id}`, {
+      method: 'DELETE',
     });
   }
 };

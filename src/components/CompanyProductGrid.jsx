@@ -502,11 +502,22 @@ export default function CompanyProductGrid({
                     return (
                       <td key={key} style={{ padding: '0.45rem 0.35rem', borderLeft: '1px solid rgba(255,255,255,0.03)', background: date.isToday ? 'rgba(59,130,246,0.04)' : 'transparent' }}>
                         <input
+                          id={`sale-input-${idx}-${date.value}`}
                           type="number" min="0" placeholder="—"
                           value={displayVal === 0 ? '' : displayVal}
                           onChange={e => handleSaleChange(product.id, date.value, e.target.value)}
                           onBlur={e => handleInputBlur(product.id, date.value, e.target.value)}
-                          onKeyDown={e => e.key === 'Enter' && e.target.blur()}
+                          onKeyDown={e => {
+                            if (e.key === 'Enter') {
+                              e.preventDefault();
+                              const nextInput = document.getElementById(`sale-input-${idx + 1}-${date.value}`);
+                              if (nextInput) {
+                                nextInput.focus();
+                              } else {
+                                e.target.blur();
+                              }
+                            }
+                          }}
                           disabled={isBusy}
                           style={{
                             width: '100%', height: 34, textAlign: 'center',

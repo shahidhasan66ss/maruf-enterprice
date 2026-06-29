@@ -1,4 +1,4 @@
-/* Custom CSS Design System - Maruf Enterprise Portal */
+/* Custom CSS Design System - Adiba Enterprise Portal */
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
 
 :root {
@@ -481,17 +481,26 @@ p {
 /* Stat Card */
 .stat-card {
   display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.stat-header {
+  display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .stat-icon {
-  width: 48px;
-  height: 48px;
-  border-radius: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
 }
 
 .stat-icon.primary { background-color: hsl(var(--color-primary) / 0.15); color: hsl(var(--color-primary)); }
@@ -500,10 +509,12 @@ p {
 .stat-icon.purple { background-color: hsl(var(--color-purple) / 0.15); color: hsl(var(--color-purple)); }
 
 .stat-value {
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 4vw, 2rem);
   font-weight: 700;
   margin-top: 0.5rem;
   color: #fff;
+  word-break: break-word;
+  line-height: 1.1;
 }
 
 .stat-label {
@@ -763,6 +774,38 @@ p {
   outline: none;
   border-color: hsl(var(--color-primary));
   box-shadow: 0 0 0 2px hsl(var(--color-primary) / 0.2);
+}
+
+/* Input field for dark backgrounds - ensures white text */
+.input-field {
+  background: rgba(15, 23, 42, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 0.65rem 1rem;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 0.95rem;
+  transition: var(--transition-smooth);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.input-field::placeholder {
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: hsl(var(--color-primary));
+  box-shadow: 0 0 0 2px hsl(var(--color-primary) / 0.2);
+}
+
+/* Make date/time inputs show white calendar icon on dark backgrounds */
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"] {
+  color-scheme: dark;
+  color: #fff;
 }
 
 .form-actions {
@@ -1070,19 +1113,21 @@ p {
   -moz-appearance: textfield;
 }
 
-.print-header {
-  display: none;
-}
+.print-header { display: none; }
+.print-only { display: none; }
+.print-row { display: none; }
+.total-revenue-row td { border-top: 2px solid rgba(255,255,255,0.1); }
 
 /* Print CSS */
 @media print {
   @page {
     size: A4 portrait;
-    margin: 1cm;
+    margin: 0.5cm;
   }
 
-  body {
+  html, body {
     background-color: #fff !important;
+    background: #fff !important;
     color: #000 !important;
     font-size: 10pt;
   }
@@ -1092,6 +1137,10 @@ p {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+
+  .print-only { display: block !important; }
+  .print-row { display: table-row !important; }
+  .total-revenue-row td { border-top: 2px solid #000 !important; }
 
   .sidebar, .mobile-nav, .no-print, button {
     display: none !important;
@@ -1107,33 +1156,42 @@ p {
   .print-header {
     display: block !important;
     text-align: center;
-    margin-bottom: 2rem;
+    margin-top: 0;
+    margin-bottom: 0.5rem;
     border-bottom: 2px solid #000;
-    padding-bottom: 1rem;
+    padding-bottom: 0.5rem;
   }
 
   /* Remove glassmorphism wrappers on print */
-  .card, .table-container, .print-no-padding, div[style*="backdrop-filter"], div[style*="backdropFilter"] {
+  .card, .table-container, .print-no-padding, div[style*="backdrop-filter"], div[style*="backdropFilter"], .app-container, .main-content, .print-no-overflow {
     border: none !important;
     box-shadow: none !important;
     background: none !important;
+    background-color: transparent !important;
     backdrop-filter: none !important;
     padding: 0 !important;
+    margin: 0 !important;
     overflow: visible !important;
+    min-height: 0 !important;
+    height: auto !important;
   }
 
   /* Allow tables to break pages gracefully, no horizontal scroll */
-  div[style*="overflow-x"], div[style*="overflowX"], .print-no-overflow {
+  div[style*="overflow-x"], div[style*="overflowX"] {
+    border: none !important;
     overflow: visible !important;
     overflow-x: visible !important;
     width: 100% !important;
   }
 
   .print-table-fit {
+    border: none !important;
+    border-right: none !important;
+    border-left: none !important;
     min-width: 0 !important;
     width: 100% !important;
     max-width: 100% !important;
-    table-layout: fixed !important;
+    table-layout: auto !important;
   }
 
   table {
@@ -1142,8 +1200,9 @@ p {
     border-collapse: collapse !important;
     table-layout: auto !important;
     page-break-inside: auto !important;
-    border: 1px solid #000 !important;
     font-size: 9pt !important;
+    height: auto !important;
+    border: none !important;
   }
 
   tr {
@@ -1154,16 +1213,27 @@ p {
   th, td {
     color: #000 !important;
     border: 1px solid #000 !important;
-    padding: 4px 6px !important;
+    padding: 2px 4px !important;
     background: none !important;
     background-color: transparent !important;
     word-break: break-word !important;
+    overflow-wrap: break-word !important;
+    overflow: hidden !important;
     width: auto !important;
-    font-size: 9pt !important;
+    font-size: 8pt !important;
+    line-height: 1.1 !important;
   }
 
   th *, td * {
-    font-size: 9pt !important;
+    font-size: inherit !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    line-height: 1.1 !important;
+  }
+
+  /* Add strong line before the footer */
+  tfoot td {
+    border-top: 2px solid #000 !important;
   }
 
   th {
@@ -1176,7 +1246,6 @@ p {
     color: #000 !important;
     background: none !important;
     box-shadow: none !important;
-    border-color: #000 !important;
   }
 
   /* Hide backgrounds for print */

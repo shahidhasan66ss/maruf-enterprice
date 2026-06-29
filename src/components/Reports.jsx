@@ -67,9 +67,35 @@ export default function Reports({ companies, dbConnected }) {
       ]);
     });
 
-    import('xlsx').then(XLSX => {
+    import('xlsx-js-style').then(XLSX => {
       const ws = XLSX.utils.aoa_to_sheet(data);
+
+      const titleStyle = { font: { bold: true, sz: 18, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "4F46E5" } }, alignment: { horizontal: "center", vertical: "center" } };
+      const metaStyle = { font: { bold: true, sz: 12 }, alignment: { horizontal: "center", vertical: "center" } };
+      const headerStyle = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "334155" } }, alignment: { horizontal: "center", vertical: "center" }, border: { top: { style: "thin", color: { auto: 1 } }, bottom: { style: "thin", color: { auto: 1 } }, left: { style: "thin", color: { auto: 1 } }, right: { style: "thin", color: { auto: 1 } } } };
+      const dataStyle = { alignment: { horizontal: "left", vertical: "center" } };
+
+      for (let R = 0; R < data.length; ++R) {
+        for (let C = 0; C < data[R].length; ++C) {
+          const cellRef = XLSX.utils.encode_cell({ c: C, r: R });
+          if (!ws[cellRef]) continue;
+          if (R === 0) ws[cellRef].s = titleStyle;
+          else if (R >= 1 && R <= 3) ws[cellRef].s = metaStyle;
+          else if (R === 5) ws[cellRef].s = headerStyle;
+          else if (R > 5) ws[cellRef].s = dataStyle;
+        }
+      }
+
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 5 } },
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 5 } },
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 5 } },
+        { s: { r: 3, c: 0 }, e: { r: 3, c: 5 } }
+      ];
+
       ws['!cols'] = [{ wch: 15 }, { wch: 25 }, { wch: 35 }, { wch: 20 }, { wch: 15 }, { wch: 20 }];
+      ws['!rows'] = [{ hpt: 40 }];
+      
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Sales History");
       XLSX.writeFile(wb, `sales_history_report.xlsx`);

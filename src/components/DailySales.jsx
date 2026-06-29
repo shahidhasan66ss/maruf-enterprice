@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
-import { Search, Building2, PackageCheck, Printer, Eye, EyeOff, TrendingUp, DollarSign, Calendar, Download, ShoppingCart } from 'lucide-react';
-import { getApiBaseUrl } from '../utils/api';
+import { Search, Building2, PackageCheck, Printer, Eye, EyeOff, TrendingUp, Banknote, Calendar, Download, ShoppingCart } from 'lucide-react';
+import { getApiBaseUrl, api } from '../utils/api';
 
 export default function DailySales({ products, transactions, dbConnected }) {
   const [searchTerm, setSearchTerm] = useState('');
@@ -8,6 +8,19 @@ export default function DailySales({ products, transactions, dbConnected }) {
   const [showAllProducts, setShowAllProducts] = useState(false);
   const [priceData, setPriceData] = useState({});
   const [reportDate, setReportDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dailyExpenseTotal, setDailyExpenseTotal] = useState(0);
+  const [dailyExpenses, setDailyExpenses] = useState([]);
+
+  // Fetch expenses for the selected date
+  React.useEffect(() => {
+    if (!dbConnected) return;
+    api.getExpenses(reportDate)
+      .then(res => {
+        setDailyExpenseTotal(res.data?.total || 0);
+        setDailyExpenses(res.data?.expenses || []);
+      })
+      .catch(err => console.error("Failed to load expenses for report:", err));
+  }, [reportDate, dbConnected]);
 
   const companies = useMemo(() => {
     const map = new Map();
@@ -63,7 +76,7 @@ export default function DailySales({ products, transactions, dbConnected }) {
   const { totalItemsSold, totalRevenue } = useMemo(() => {
     let items = 0;
     let rev = 0;
-    products.forEach(p => {
+    filteredProducts.forEach(p => {
       const dbTotal = dayTotals[p.id] || 0;
       if (dbTotal > 0) {
         items += dbTotal;
@@ -74,10 +87,31 @@ export default function DailySales({ products, transactions, dbConnected }) {
       }
     });
     return { totalItemsSold: items, totalRevenue: rev };
-  }, [products, dayTotals, priceData]);
+  }, [filteredProducts, dayTotals, priceData]);
 
   const handlePriceChange = (productId, value) => {
     setPriceData(prev => ({ ...prev, [productId]: value }));
+  };
+
+  const handlePriceBlur = async (productId) => {
+    if (!dbConnected) return;
+    const localPriceStr = priceData[productId];
+    if (localPriceStr === undefined || localPriceStr === '') return;
+
+    const newPrice = parseFloat(localPriceStr);
+    if (isNaN(newPrice)) return;
+
+    try {
+      await api.updateTransactionPrice({
+        product_id: productId,
+        date: reportDate,
+        unit_price: newPrice
+      });
+      // We don't need to refresh the whole app data since DailySales dynamically calculates from priceData anyway,
+      // but this permanently saves it so the Dashboard stays accurate!
+    } catch (err) {
+      console.error("Failed to save overridden price:", err);
+    }
   };
 
   const handleExportCSV = () => {
@@ -90,6 +124,8 @@ export default function DailySales({ products, transactions, dbConnected }) {
       ['Report Date:', reportDate],
       ['Total Items Sold:', totalItemsSold],
       ['Total Revenue (BDT):', totalRevenue.toFixed(2)],
+      ['Total Expenses (BDT):', dailyExpenseTotal.toFixed(2)],
+      ['Net Profit (BDT):', (totalRevenue - dailyExpenseTotal).toFixed(2)],
       [], // Empty row for spacing
     ];
 
@@ -115,8 +151,65 @@ export default function DailySales({ products, transactions, dbConnected }) {
       ]);
     });
 
-    import('xlsx').then(XLSX => {
+    import('xlsx-js-style').then(XLSX => {
       const ws = XLSX.utils.aoa_to_sheet(data);
+
+      // Define styles
+      const titleStyle = {
+        font: { bold: true, sz: 18, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "4F46E5" } }, // Indigo background
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+
+      const metaStyle = {
+        font: { bold: true, sz: 12 },
+        alignment: { horizontal: "center", vertical: "center" }
+      };
+
+      const headerStyle = {
+        font: { bold: true, color: { rgb: "FFFFFF" } },
+        fill: { fgColor: { rgb: "334155" } }, // Slate dark background
+        alignment: { horizontal: "center", vertical: "center" },
+        border: {
+          top: { style: "thin", color: { auto: 1 } },
+          bottom: { style: "thin", color: { auto: 1 } },
+          left: { style: "thin", color: { auto: 1 } },
+          right: { style: "thin", color: { auto: 1 } }
+        }
+      };
+
+      const dataStyle = {
+        alignment: { horizontal: "left", vertical: "center" }
+      };
+
+      // Apply styles to cells
+      for (let R = 0; R < data.length; ++R) {
+        for (let C = 0; C < data[R].length; ++C) {
+          const cellAddress = { c: C, r: R };
+          const cellRef = XLSX.utils.encode_cell(cellAddress);
+          if (!ws[cellRef]) continue;
+
+          if (R === 0) {
+            ws[cellRef].s = titleStyle;
+          } else if (R >= 1 && R <= 4) {
+            ws[cellRef].s = metaStyle;
+          } else if (R === 6) { // Table Headers
+            ws[cellRef].s = headerStyle;
+          } else if (R > 6) { // Data rows
+            ws[cellRef].s = dataStyle;
+          }
+        }
+      }
+
+      // Merge header rows across all columns (columns A to G => 0 to 6)
+      ws['!merges'] = [
+        { s: { r: 0, c: 0 }, e: { r: 0, c: 6 } }, // Title
+        { s: { r: 1, c: 0 }, e: { r: 1, c: 6 } }, // Meta 1
+        { s: { r: 2, c: 0 }, e: { r: 2, c: 6 } }, // Meta 2
+        { s: { r: 3, c: 0 }, e: { r: 3, c: 6 } }, // Meta 3
+        { s: { r: 4, c: 0 }, e: { r: 4, c: 6 } }, // Meta 4
+      ];
+
       ws['!cols'] = [
         { wch: 35 }, // Product Name
         { wch: 20 }, // SKU
@@ -126,6 +219,10 @@ export default function DailySales({ products, transactions, dbConnected }) {
         { wch: 12 }, // Qty Sold
         { wch: 22 }  // Total Revenue
       ];
+      
+      // Also make the top title row taller
+      ws['!rows'] = [{ hpt: 40 }];
+
       const wb = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb, ws, "Daily Sales");
       XLSX.writeFile(wb, `sales_report_${reportDate}.xlsx`);
@@ -140,8 +237,9 @@ export default function DailySales({ products, transactions, dbConnected }) {
     <div style={{ animation: 'modalFadeIn 0.4s ease-out' }}>
       {/* ── Print Header (Hidden on Screen) ── */}
       <div className="print-header">
-        <h1 style={{ margin: 0, fontSize: '24pt', color: '#000' }}>DEALERSHIP OS</h1>
-        <h2 style={{ margin: '0.25rem 0', fontSize: '16pt', color: '#333' }}>Daily Sales Report</h2>
+        <h1 style={{ margin: 0, fontSize: '24pt', color: '#000', fontWeight: 'bold' }}>Adiba Enterprise</h1>
+        <div style={{ height: '1rem' }}></div>
+        <h2 style={{ margin: '0', fontSize: '16pt', color: '#333' }}>Daily Sales Report</h2>
         <div style={{ marginTop: '0.5rem', fontSize: '12pt', color: '#555' }}>
           <strong>Date:</strong> {reportDate} &nbsp;|&nbsp; 
           <strong>Total Items Sold:</strong> {totalItemsSold} &nbsp;|&nbsp; 
@@ -201,9 +299,11 @@ export default function DailySales({ products, transactions, dbConnected }) {
           <span style={{ fontSize: '0.82rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.05em' }}>Revenue ({isToday ? 'Today' : reportDate})</span>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
             <span style={{ fontSize: '1.75rem', fontWeight: 700, color: '#3B82F6' }}>৳{totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</span>
-            <DollarSign size={24} color="#3B82F6" style={{ opacity: 0.5 }} />
+            <Banknote size={24} color="#3B82F6" style={{ opacity: 0.5 }} />
           </div>
         </div>
+
+
       </div>
 
       {/* ── Filters Container ── */}
@@ -256,12 +356,12 @@ export default function DailySales({ products, transactions, dbConnected }) {
           <table className="print-table-fit" style={{ width: '100%', borderCollapse: 'collapse', minWidth: 800 }}>
             <thead>
               <tr>
-                <th style={{ ...thStyle, width: 250 }}>Product Info</th>
-                <th style={thStyle}>Company</th>
-                <th style={{ ...thStyle, textAlign: 'center' }}>Current Stock</th>
-                <th style={{ ...thStyle, textAlign: 'center' }}>Sale Price (৳)</th>
-                <th style={{ ...thStyle, textAlign: 'center' }}>Sold on {reportDate}</th>
-                <th style={{ ...thStyle, textAlign: 'center' }}>Revenue (৳)</th>
+                <th style={{ ...thStyle, width: '100%' }}>Product Info</th>
+                <th style={{ ...thStyle, width: '1%' }}>Company</th>
+                <th style={{ ...thStyle, width: '1%', textAlign: 'center' }}>Stock</th>
+                <th style={{ ...thStyle, width: '1%', textAlign: 'center' }}>Price</th>
+                <th style={{ ...thStyle, width: '1%', textAlign: 'center' }}>Qty</th>
+                <th style={{ ...thStyle, width: '1%', textAlign: 'center' }}>Revenue</th>
               </tr>
             </thead>
             <tbody>
@@ -298,7 +398,7 @@ export default function DailySales({ products, transactions, dbConnected }) {
                       <td style={{ ...tdStyle, color: '#cbd5e1' }}>{product.company_name || 'N/A'}</td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>
                         <span style={{ display: 'inline-flex', padding: '0.25rem 0.6rem', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, background: isStockLow ? 'rgba(244,63,94,0.1)' : 'rgba(16,185,129,0.1)', color: isStockLow ? '#F43F5E' : '#10B981', border: `1px solid ${isStockLow ? 'rgba(244,63,94,0.2)' : 'rgba(16,185,129,0.2)'}` }}>
-                          {product.stock_level} units
+                          {product.stock_level}
                         </span>
                       </td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>
@@ -306,13 +406,14 @@ export default function DailySales({ products, transactions, dbConnected }) {
                           type="number" min="0" step="0.01"
                           value={priceData[product.id] !== undefined ? priceData[product.id] : defaultPrice}
                           onChange={(e) => handlePriceChange(product.id, e.target.value)}
+                          onBlur={() => handlePriceBlur(product.id)}
                           placeholder="Price"
                           style={{ width: '85px', padding: '0.4rem', textAlign: 'center', borderRadius: 8, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', outline: 'none' }}
                         />
                       </td>
                       <td style={{ ...tdStyle, textAlign: 'center' }}>
                         <div style={{ fontSize: '1.15rem', fontWeight: 700, color: dbTotal > 0 ? '#10B981' : '#64748b' }}>
-                          {dbTotal > 0 ? `+${dbTotal}` : '-'}
+                          {dbTotal > 0 ? dbTotal : '-'}
                         </div>
                       </td>
                       <td style={{ ...tdStyle, textAlign: 'center', fontWeight: 700, color: dbTotal > 0 ? '#3B82F6' : '#64748b', fontSize: '1.1rem' }}>
@@ -322,11 +423,61 @@ export default function DailySales({ products, transactions, dbConnected }) {
                   );
                 })
               )}
+              {/* ── Totals and Expenses Row appended directly to tbody to prevent page repeat ── */}
+              {filteredProducts.length > 0 && (
+                <React.Fragment>
+                  <tr className="total-revenue-row">
+                    <td colSpan="5" style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#94a3b8', borderTop: '2px solid rgba(255,255,255,0.1)' }}>Total Sales Revenue:</td>
+                    <td style={{ ...tdStyle, textAlign: 'center', fontWeight: 700, color: '#3B82F6', fontSize: '1.1rem', borderTop: '2px solid rgba(255,255,255,0.1)' }}>৳{totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2 })}</td>
+                  </tr>
+                  
+                  {/* ── Printed Expenses Bottom Section ── */}
+                  {dailyExpenses.length > 0 && (() => {
+                    const expTotals = {
+                      'SR Commission': 0,
+                      'DSR': 0,
+                      'Baki / Dues': 0,
+                      'Others': 0
+                    };
+                    dailyExpenses.forEach(exp => {
+                      let cat = exp.category;
+                      if (cat === 'SC Commission') cat = 'SR Commission'; // Merge old name
+                      if (expTotals[cat] !== undefined) {
+                        expTotals[cat] += parseFloat(exp.amount) || 0;
+                      } else {
+                        expTotals['Others'] += parseFloat(exp.amount) || 0;
+                      }
+                    });
+
+                    return (
+                      <tr className="print-row" style={{ borderTop: '2px solid #000' }}>
+                        <td style={{ padding: '8px', textAlign: 'center', fontWeight: 'bold', color: '#000' }}>
+                          Expense Dept
+                        </td>
+                        <td style={{ padding: '8px', textAlign: 'center', color: '#000' }}>
+                          <strong>SR Comm:</strong><br />৳{expTotals['SR Commission'].toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ padding: '8px', textAlign: 'center', color: '#000' }}>
+                          <strong>DSR:</strong><br />৳{expTotals['DSR'].toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ padding: '8px', textAlign: 'center', color: '#000' }}>
+                          <strong>Baki/Dues:</strong><br />৳{expTotals['Baki / Dues'].toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ padding: '8px', textAlign: 'center', color: '#000' }}>
+                          <strong>Others:</strong><br />৳{expTotals['Others'].toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </td>
+                        <td style={{ padding: '8px', textAlign: 'center', color: '#000' }}>
+                          <strong>Total:</strong><br />৳{dailyExpenseTotal.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                        </td>
+                      </tr>
+                    );
+                  })()}
+                </React.Fragment>
+              )}
             </tbody>
           </table>
         </div>
       </div>
-
     </div>
   );
 }
